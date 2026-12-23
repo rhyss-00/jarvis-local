@@ -79,4 +79,12 @@ Tests exercise the memory-to-HTTP path using a fake local server, not a real mod
 
 The store creates schema version 1 for an empty database. It adopts the original unversioned layout only when its table definitions match, preserving rows and recording SQLite `user_version = 1` in the same transaction. Unknown layouts and newer versions are rejected. Initialization failure rolls back.
 
-Back up an existing database before opening it with a new release. This strict check is compatibility detection, not authentication or an integrity check; it does not provide backup, recovery or a general migration framework. Tests exercise legacy adoption, rejection and an injected rollback failure with temporary or in-memory databases.
+Back up an existing database before opening it with a new release. This strict check is compatibility detection, not authentication or an integrity check; it does not provide automated recovery or a general migration framework. Tests exercise legacy adoption, rejection and an injected rollback failure with temporary or in-memory databases.
+
+## Manual SQLite snapshot
+
+Run `python3 backup.py /path/to/source.sqlite3 /secure/path/snapshot.sqlite3` to create a new snapshot. Choose an existing source and a new destination in a trusted local directory; the command refuses to overwrite a file. It uses SQLite's backup API with a read-only source and requests owner-only permissions (0600) for the new file.
+
+The snapshot contains plaintext data. Protect it separately and keep it out of the repository. `quick_check` is not a security, schema or recovery guarantee. Test a restore to a separate path without overwriting the original. This is manual, not automated recovery; interruption or power loss can leave a partial file. The code assumes a trusted destination directory and does not defend against hostile path replacement. Contention, network filesystems and crash recovery are not validated.
+
+Local tests cover committed WAL data, reopening, collisions, missing and corrupt sources, and the CLI. On 23 Dec 2026, `python3 -m unittest discover -v` passed 23 tests locally in 1.496 seconds; this is not a benchmark.
